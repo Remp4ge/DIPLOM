@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Выбор роли - Pilot Logbook{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: center; align-items: center; min-height: 70vh;">
+    <div style="text-align: center;">
+        <h1 style="font-size: 48px; margin-bottom: 20px;">Лётный дневник пилота</h1>
+        <p style="margin-bottom: 40px; color: #666;">Выберите свою роль</p>
+        
+        <div style="display: flex; gap: 30px; flex-wrap: wrap; justify-content: center;">
+            <a href="{% url 'flights:login_with_role' 'pilot' %}" class="role-btn" style="background: #000; color: white; padding: 20px 40px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 20px;">ПИЛОТ</a>
+            <a href="{% url 'flights:login_with_role' 'manager' %}" class="role-btn" style="background: #2c3e50; color: white; padding: 20px 40px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 20px;">МЕНЕДЖЕР</a>
+            <a href="{% url 'flights:login_with_role' 'admin' %}" class="role-btn" style="background: #e67e22; color: white; padding: 20px 40px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 20px;">АДМИНИСТРАТОР</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .role-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}

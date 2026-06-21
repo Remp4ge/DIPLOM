@@ -1,0 +1,653 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Flight {{ flight.callsign }} - ICAO Flight Plan{% endblock %}
+
+{% block content %}
+<style>
+    /* Авиационный стиль - как настоящий ICAO документ */
+    .icao-fpl {
+        font-family: 'Courier New', 'Courier', 'Lucida Sans Typewriter', monospace;
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border: 3px solid #000;
+        padding: 30px;
+    }
+
+    .icao-header {
+        text-align: center;
+        border-bottom: 3px double #000;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+    }
+
+    .icao-header h1 {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin: 0;
+    }
+
+    .icao-header h2 {
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+        margin: 5px 0;
+    }
+
+    .icao-ref {
+        font-size: 12px;
+        color: #666;
+        border-top: 1px dashed #000;
+        padding-top: 8px;
+        margin-top: 8px;
+    }
+
+    .icao-fpl-text {
+        background: #f8f8f8;
+        border: 2px solid #000;
+        padding: 20px;
+        font-size: 14px;
+        line-height: 1.8;
+        letter-spacing: 0.5px;
+        margin-bottom: 25px;
+        font-family: 'Courier New', monospace;
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+
+    .icao-section {
+        border: 2px solid #000;
+        margin-bottom: 20px;
+    }
+
+    .icao-section-title {
+        background: #000;
+        color: white;
+        padding: 8px 15px;
+        font-size: 14px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid #000;
+    }
+
+    .icao-section-content {
+        padding: 15px;
+        background: white;
+    }
+
+    .icao-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+    }
+
+    .icao-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .icao-item {
+        display: flex;
+        border-bottom: 1px dotted #999;
+        padding: 5px 0;
+    }
+
+    .icao-label {
+        width: 120px;
+        font-weight: 700;
+        color: #444;
+        text-transform: uppercase;
+        font-size: 12px;
+    }
+
+    .icao-value {
+        flex: 1;
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+    }
+
+    .icao-route-box {
+        background: #f0f0f0;
+        border: 2px solid #000;
+        padding: 15px;
+        font-family: 'Courier New', monospace;
+        font-size: 14px;
+        letter-spacing: 1px;
+        margin: 10px 0;
+    }
+
+    .icao-airport-box {
+        border: 2px solid #000;
+        margin-bottom: 15px;
+    }
+
+    .icao-airport-header {
+        background: #000;
+        color: white;
+        padding: 6px 12px;
+        font-weight: 700;
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        text-transform: uppercase;
+    }
+
+    .icao-airport-body {
+        padding: 15px;
+        background: #fafafa;
+    }
+
+    .icao-metar {
+        background: #f0f0f0;
+        border: 2px solid #000;
+        padding: 10px;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        margin-top: 10px;
+    }
+
+    .icao-notam {
+        background: #fff3cd;
+        border: 2px solid #856404;
+        padding: 10px;
+        font-size: 11px;
+        margin-top: 10px;
+        max-height: 150px;
+        overflow-y: auto;
+        font-family: 'Courier New', monospace;
+    }
+
+    .icao-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 2px solid #000;
+    }
+
+    .icao-table th {
+        background: #000;
+        color: white;
+        padding: 8px;
+        font-size: 11px;
+        text-transform: uppercase;
+        border: 1px solid #fff;
+    }
+
+    .icao-table td {
+        border: 1px solid #000;
+        padding: 8px;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    .icao-fuel-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 2px solid #000;
+    }
+
+    .icao-fuel-table td {
+        border: 1px solid #000;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .icao-fuel-label {
+        font-weight: 700;
+        background: #f0f0f0;
+        width: 30%;
+    }
+
+    .icao-fuel-value {
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+        text-align: right;
+    }
+
+    .icao-weights-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        background: #f5f5f5;
+        border: 2px solid #000;
+        padding: 15px;
+    }
+
+    .icao-weight-item {
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #ccc;
+        padding-right: 10px;
+    }
+
+    .icao-weight-item:last-child {
+        border-right: none;
+    }
+
+    .icao-weight-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        color: #555;
+    }
+
+    .icao-weight-value {
+        font-size: 14px;
+        font-weight: 700;
+        font-family: 'Courier New', monospace;
+    }
+
+    .icao-nav-buttons {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+
+    .icao-btn {
+        background: transparent;
+        border: 2px solid #000;
+        color: #000;
+        padding: 10px 25px;
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        cursor: pointer;
+        text-decoration: none;
+        font-family: 'Courier New', monospace;
+    }
+
+    .icao-btn:hover {
+        background: #000;
+        color: white;
+    }
+
+    .icao-footer {
+        margin-top: 30px;
+        border-top: 3px double #000;
+        padding-top: 15px;
+        text-align: center;
+        font-size: 10px;
+        color: #666;
+    }
+
+    @media print {
+        .icao-nav-buttons {
+            display: none;
+        }
+        body {
+            background: white;
+            padding: 0;
+        }
+    }
+</style>
+
+<div class="icao-fpl">
+    <div class="icao-nav-buttons">
+        <a href="{% url 'dashboard' %}" class="icao-btn">← BACK TO DASHBOARD</a>
+        <div style="font-size: 22px; font-weight: 700;">{{ flight.callsign|default:"N806SB" }}</div>
+        <button class="icao-btn" onclick="window.print()">🖨️ PRINT</button>
+    </div>
+
+    <div class="icao-header">
+        <h1>ICAO FLIGHT PLAN FORM (FPL)</h1>
+        <h2>INTERNATIONAL CIVIL AVIATION ORGANIZATION</h2>
+        <div class="icao-ref">
+            FILING TIME: {{ flight.created_at|date:"d M Y H:i" }} UTC | 
+            VERSION: 1.0 | 
+            SEQ: {{ flight.id }}
+        </div>
+    </div>
+
+    <div class="icao-fpl-text" style="font-size: 13px; line-height: 1.4; white-space: normal; word-break: break-word;">
+        (FPL-{{ flight.callsign|default:"N714SB" }}-IS -{{ flight.aircraft.type_code|default:"B737" }}/M-SDE2E3FGHIRWXY/LB1 -{{ flight.origin_airport.icao_code|default:"KMSP" }}{{ flight.sched_off|date:"Hi"|default:"1405" }} -N0459F{{ flight.cruise_alt|default:"350" }} -{{ flight.route|default:"RST1 RST DCT ZZIPR FYTTE7" }} -{{ flight.dest_airport.icao_code|default:"KORD" }}{{ flight.enroute_time|default:"0055" }} {{ flight.altn_airport.icao_code|default:"KOMA" }} -PBN/A1B1C1D1S1S2 DOF/{{ flight.flight_date|date:"ymd"|default:"260226" }} REG/{{ flight.aircraft.registration|default:"N806SB" }} EET/KZKC0031 PER/C RMK/TCAS SIMBRIEF)
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 1: FLIGHT IDENTIFICATION</div>
+        <div class="icao-section-content">
+            <div class="icao-grid-3">
+                <div class="icao-item">
+                    <span class="icao-label">CALLSIGN:</span>
+                    <span class="icao-value">{{ flight.callsign|default:"N806SB" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">AIRCRAFT:</span>
+                    <span class="icao-value">{{ flight.aircraft.manufacturer|default:"Boeing" }} {{ flight.aircraft.model|default:"737-800" }} ({{ flight.aircraft.type_code|default:"B738" }})</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">REGISTRATION:</span>
+                    <span class="icao-value">{{ flight.aircraft.registration|default:"N806SB" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">FLIGHT RULES:</span>
+                    <span class="icao-value">{{ flight.flight_rules|default:"IFR" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">FLIGHT TYPE:</span>
+                    <span class="icao-value">S (SCHEDULED)</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">WAKE TURB.:</span>
+                    <span class="icao-value">MEDIUM</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 2: TIMES & DISTANCES</div>
+        <div class="icao-section-content">
+            <div class="icao-grid-3">
+                <div class="icao-item">
+                    <span class="icao-label">SCHED OFF:</span>
+                    <span class="icao-value">{{ flight.sched_off|date:"d M H:i"|default:"25 FEB 17:30" }} UTC</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">SCHED ON:</span>
+                    <span class="icao-value">{{ flight.sched_on|date:"d M H:i"|default:"25 FEB 19:02" }} UTC</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">BLOCK TIME:</span>
+                    <span class="icao-value">{{ flight.block_time|default:"01:41" }} HR</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">ENROUTE TIME:</span>
+                    <span class="icao-value">{{ flight.enroute_time|default:"01:13" }} HR</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">ROUTE DIST:</span>
+                    <span class="icao-value">{{ flight.route_distance|default:"441" }} NM</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">GC DIST:</span>
+                    <span class="icao-value">400 NM</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 3: ROUTE</div>
+        <div class="icao-section-content">
+            <div class="icao-route-box">
+                {{ flight.route|default:"BLECO8 ZEMMA DCT STASN WUTNG3" }}
+            </div>
+            <div class="icao-item">
+                <span class="icao-label">CRUISE ALT:</span>
+                <span class="icao-value">FL{{ flight.cruise_alt|default:"350" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-airport-box">
+        <div class="icao-airport-header">
+            <span>SECTION 4: DEPARTURE · {{ flight.origin_airport.icao_code|default:"KDFW" }}</span>
+            <span>RWY {{ flight.takeoff_runway|default:"17R" }}</span>
+        </div>
+        <div class="icao-airport-body">
+            <div class="icao-grid-2">
+                <div class="icao-item">
+                    <span class="icao-label">AIRPORT:</span>
+                    <span class="icao-value">{{ flight.origin_airport.name|default:"DALLAS-FORT WORTH INTL" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">ELEVATION:</span>
+                    <span class="icao-value">{{ flight.origin_airport.elevation|default:"607" }} FT</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">TRANS ALT:</span>
+                    <span class="icao-value">18000 FT</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">TRANS LEVEL:</span>
+                    <span class="icao-value">FL180</span>
+                </div>
+            </div>
+            <div class="icao-metar">
+                <strong>METAR:</strong> {{ flight.origin_metar|default:"KDFW 251753Z 21013KT 10SM FEW180 BKN250 22/10 A2963" }}
+            </div>
+            {% if flight.notams %}
+            <div class="icao-notam">
+                <strong>NOTAMS:</strong><br>
+                {% for notam in flight.notams %}
+                • {{ notam }}<br>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="icao-airport-box">
+        <div class="icao-airport-header">
+            <span>SECTION 5: DESTINATION · {{ flight.dest_airport.icao_code|default:"KMCI" }}</span>
+            <span>RWY {{ flight.landing_runway|default:"01R" }}</span>
+        </div>
+        <div class="icao-airport-body">
+            <div class="icao-grid-2">
+                <div class="icao-item">
+                    <span class="icao-label">AIRPORT:</span>
+                    <span class="icao-value">{{ flight.dest_airport.name|default:"KANSAS CITY INTL" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">ELEVATION:</span>
+                    <span class="icao-value">{{ flight.dest_airport.elevation|default:"1027" }} FT</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">TRANS ALT:</span>
+                    <span class="icao-value">18000 FT</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">TRANS LEVEL:</span>
+                    <span class="icao-value">FL180</span>
+                </div>
+            </div>
+            <div class="icao-metar">
+                <strong>METAR:</strong> {{ flight.dest_metar|default:"KMCI 251753Z 09005KT 10SM BKN090 13/M01 A2973" }}
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-airport-box">
+        <div class="icao-airport-header" style="background: #333;">
+            <span>SECTION 6: ALTERNATE · {{ flight.altn_airport.icao_code|default:"KOMA" }}</span>
+            <span>DIST: {{ flight.altn_distance|default:"164" }} NM</span>
+        </div>
+        <div class="icao-airport-body">
+            <div class="icao-grid-2">
+                <div class="icao-item">
+                    <span class="icao-label">AIRPORT:</span>
+                    <span class="icao-value">{{ flight.altn_airport.name|default:"EPPLEY" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">ROUTE:</span>
+                    <span class="icao-value">{{ flight.altn_route|default:"CHIEF9 STJ MARWI4" }}</span>
+                </div>
+            </div>
+            <div class="icao-metar">
+                <strong>METAR:</strong> {{ flight.altn_metar|default:"KOMA 251752Z 09008KT 10SM SCT075 BKN090 02/M06 A2977" }}
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 7: FUEL (KG)</div>
+        <div class="icao-section-content">
+            <table class="icao-fuel-table">
+                <tr>
+                    <td class="icao-fuel-label">TRIP FUEL</td>
+                    <td class="icao-fuel-value">{{ flight.trip_fuel|default:"3405" }}</td>
+                    <td class="icao-fuel-label">CONTINGENCY (15 MIN)</td>
+                    <td class="icao-fuel-value">{{ flight.contingency_fuel|default:"699" }}</td>
+                </tr>
+                <tr>
+                    <td class="icao-fuel-label">ALTERNATE</td>
+                    <td class="icao-fuel-value">{{ flight.alternate_fuel|default:"1831" }}</td>
+                    <td class="icao-fuel-label">FINAL RESERVE</td>
+                    <td class="icao-fuel-value">{{ flight.final_reserve_fuel|default:"1061" }}</td>
+                </tr>
+                <tr>
+                    <td class="icao-fuel-label">MIN TAKEOFF</td>
+                    <td class="icao-fuel-value">{{ flight.min_takeoff_fuel|default:"6996" }}</td>
+                    <td class="icao-fuel-label">EXTRA FUEL</td>
+                    <td class="icao-fuel-value">0</td>
+                </tr>
+                <tr>
+                    <td class="icao-fuel-label">TAXI FUEL</td>
+                    <td class="icao-fuel-value">{{ flight.taxi_fuel|default:"227" }}</td>
+                    <td class="icao-fuel-label">BLOCK FUEL</td>
+                    <td class="icao-fuel-value">{{ flight.ramp_fuel|default:"7223" }}</td>
+                </tr>
+            </table>
+            <div style="margin-top: 15px; text-align: right;">
+                <span class="icao-label">TOTAL ENDURANCE:</span>
+                <span class="icao-value" style="margin-left: 10px;">02:44 HR</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 8: WEIGHTS (KG)</div>
+        <div class="icao-section-content">
+            <div class="icao-weights-grid">
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">OEW</span>
+                    <span class="icao-weight-value">{{ flight.oew|default:"41682" }}</span>
+                </div>
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">PAX</span>
+                    <span class="icao-weight-value">{{ flight.pax_count|default:"184" }}</span>
+                </div>
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">PAYLOAD</span>
+                    <span class="icao-weight-value">{{ flight.payload|default:"19196" }}</span>
+                </div>
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">ZFW</span>
+                    <span class="icao-weight-value">{{ flight.zfw|default:"60878" }}</span>
+                </div>
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">TOW</span>
+                    <span class="icao-weight-value">{{ flight.tow|default:"67874" }}</span>
+                </div>
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">LAW</span>
+                    <span class="icao-weight-value">{{ flight.law|default:"64469" }}</span>
+                </div>
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">MAX TOW</span>
+                    <span class="icao-weight-value">{{ flight.max_tow|default:"69766" }}</span>
+                </div>
+                <div class="icao-weight-item">
+                    <span class="icao-weight-label">MAX LAW</span>
+                    <span class="icao-weight-value">{{ flight.max_law|default:"66361" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 9: TAKEOFF ANALYSIS</div>
+        <div class="icao-section-content">
+            <table class="icao-table">
+                <thead>
+                    <tr>
+                        <th>RWY</th>
+                        <th>WIND</th>
+                        <th>OAT</th>
+                        <th>QNH</th>
+                        <th>FLP</th>
+                        <th>V1</th>
+                        <th>VR</th>
+                        <th>V2</th>
+                        <th>LIMIT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{{ flight.takeoff_runway|default:"17R" }}</td>
+                        <td>{{ flight.takeoff_wind|default:"206/13" }}</td>
+                        <td>{{ flight.takeoff_oat|default:"22" }}°C</td>
+                        <td>{{ flight.takeoff_qnh|default:"29.63" }}</td>
+                        <td>{{ flight.takeoff_flap|default:"5" }}</td>
+                        <td>{{ flight.takeoff_v1|default:"146" }}</td>
+                        <td>{{ flight.takeoff_vr|default:"146" }}</td>
+                        <td>{{ flight.takeoff_v2|default:"153" }}</td>
+                        <td>{{ flight.takeoff_limit|default:"AFM" }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 10: LANDING ANALYSIS</div>
+        <div class="icao-section-content">
+            <table class="icao-table">
+                <thead>
+                    <tr>
+                        <th>RWY</th>
+                        <th>WIND</th>
+                        <th>OAT</th>
+                        <th>QNH</th>
+                        <th>FLP</th>
+                        <th>VREF</th>
+                        <th>LDW</th>
+                        <th>LIMIT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{{ flight.landing_runway|default:"01R" }}</td>
+                        <td>{{ flight.landing_wind|default:"088/05" }}</td>
+                        <td>{{ flight.landing_oat|default:"13" }}°C</td>
+                        <td>{{ flight.landing_qnh|default:"29.73" }}</td>
+                        <td>{{ flight.landing_flap|default:"30" }}</td>
+                        <td>{{ flight.landing_vref|default:"148" }}</td>
+                        <td>{{ flight.law|default:"64469" }}</td>
+                        <td>AFM</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="icao-section">
+        <div class="icao-section-title">SECTION 11: CREW</div>
+        <div class="icao-section-content">
+            <div class="icao-grid-3">
+                <div class="icao-item">
+                    <span class="icao-label">CAPTAIN:</span>
+                    <span class="icao-value">{{ flight.captain|default:"J. SMITH" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">FIRST OFFICER:</span>
+                    <span class="icao-value">{{ flight.first_officer|default:"R. JONES" }}</span>
+                </div>
+                <div class="icao-item">
+                    <span class="icao-label">DISPATCHER:</span>
+                    <span class="icao-value">{{ flight.dispatcher|default:"M. SUMMERS" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="icao-footer">
+        <div>THIS IS A SIMULATION FLIGHT PLAN - FOR TRAINING PURPOSES ONLY</div>
+        <div style="margin-top: 5px;">GENERATED BY PILOT LOGBOOK · {{ flight.created_at|date:"d M Y H:i" }} UTC</div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function updateDateTime() {
+        const now = new Date();
+    }
+    setInterval(updateDateTime, 1000);
+});
+</script>
+{% endblock %}

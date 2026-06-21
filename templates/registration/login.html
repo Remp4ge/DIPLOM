@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Вход - Pilot Logbook{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: center; align-items: center; min-height: 70vh;">
+    <div style="text-align: center; width: 100%; max-width: 400px;">
+        <h2>Вход как {{ role|title }}</h2>
+        <form method="post" style="display: flex; flex-direction: column; gap: 15px;">
+            {% csrf_token %}
+            <input type="text" name="username" placeholder="Логин" required style="padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+            <input type="password" name="password" placeholder="Пароль" required style="padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+            <button type="submit" style="background: #000; color: white; padding: 12px; border: none; border-radius: 8px; cursor: pointer;">ВОЙТИ</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

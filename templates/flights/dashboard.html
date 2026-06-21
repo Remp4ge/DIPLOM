@@ -1,0 +1,708 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Pilot Logbook{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-header"> LIVE ОТСЛЕЖИВАНИЕ САМОЛЕТОВ (OpenSky)</div>
+    
+    <div style="padding: 15px;">
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <input type="text" id="liveCallsign" placeholder="Позывной (например: SU1234, AFL123)" style="padding: 10px; flex: 1; min-width: 200px;">
+            <button id="searchLiveBtn" class="small-btn" style="background: #000; color: white;"> НАЙТИ И ОТСЛЕЖИВАТЬ</button>
+        </div>
+        <div style="font-size: 12px; color: #666; margin-top: 8px;">
+             Поиск реальных самолетов в воздухе прямо сейчас (данные OpenSky)
+        </div>
+    </div>
+    
+    <!-- Список отслеживаемых бортов -->
+    <div id="trackedAircraftList" style="border-top: 1px solid #ddd; padding: 10px; max-height: 200px; overflow-y: auto;">
+        <div style="text-align: center; color: #888; padding: 20px;">Загрузка отслеживаемых бортов...</div>
+    </div>
+</div>
+
+<script>
+let updateInterval = null;
+
+function loadTrackedAircraft() {
+    fetch('/flights/api/tracked-aircraft/')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                displayTrackedAircraft(data.aircraft);
+            }
+        });
+}
+
+function displayTrackedAircraft(aircraft) {
+    const container = document.getElementById('trackedAircraftList');
+    
+    if (aircraft.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: #888; padding: 20px;"> Нет отслеживаемых бортов. Введите позывной выше!</div>';
+        return;
+    }
+    
+    let html = '<div style="display: flex; flex-direction: column; gap: 10px;">';
+    aircraft.forEach(a => {
+        const onlineStatus = a.is_online ? '🟢 В воздухе' : '⚫ Не в воздухе';
+        const positionText = a.latitude ? `${a.latitude.toFixed(4)}, ${a.longitude.toFixed(4)}` : 'Нет данных';
+        const altText = a.altitude ? `${a.altitude} м` : '—';
+        const speedText = a.speed ? `${a.speed} уз` : '—';
+        
+        html += `
+            <div class="tracked-aircraft" data-icao="${a.icao24}" data-lat="${a.latitude || ''}" data-lon="${a.longitude || ''}" data-callsign="${a.callsign}">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f5f5f5; border-radius: 8px;">
+                    <div>
+                        <strong>✈️ ${a.callsign}</strong><br>
+                        <span style="font-size: 11px;"> ${a.icao24}</span><br>
+                        <span style="font-size: 11px;"> ${positionText}</span>
+                    </div>
+                    <div style="text-align: right;">
+                        <div><span style="font-size: 11px;">${onlineStatus}</span></div>
+                        <div><span style="font-size: 11px;"> ${altText} | ${speedText}</span></div>
+                        <button class="small-btn stop-tracking-btn" data-id="${a.id}" style="margin-top: 5px; background: #dc3545; color: white; border: none;"> Удалить</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+    
+    updateMapMarkers(aircraft);
+    
+    document.querySelectorAll('.stop-tracking-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const id = this.dataset.id;
+            fetch(`/flights/api/stop-tracking/${id}/`, {
+                method: 'DELETE',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') }
+            }).then(() => {
+                loadTrackedAircraft();
+            });
+        });
+    });
+}
+
+function updateMapMarkers(aircraft) {
+    if (window.liveMarkers) {
+        window.liveMarkers.forEach(marker => {
+            if (flightMap && marker) flightMap.removeLayer(marker);
+        });
+    }
+    window.liveMarkers = [];
+    
+    if (!flightMap) {
+        console.log('Карта не загружена');
+        return;
+    }
+    
+    let hasMarkers = false;
+    const bounds = [];
+    
+    aircraft.forEach(a => {
+
+        const lat = parseFloat(a.latitude);
+        const lon = parseFloat(a.longitude);
+        
+        console.log(` ${a.callsign}: lat=${lat}, lon=${lon}, online=${a.is_online}`);
+        
+
+        if (a.is_online && !isNaN(lat) && !isNaN(lon) && 
+            lat !== 0 && lon !== 0 &&
+            lat >= -90 && lat <= 90 && 
+            lon >= -180 && lon <= 180) {
+            
+            console.log(` Добавляем маркер: ${a.callsign} [${lat}, ${lon}]`);
+            hasMarkers = true;
+            bounds.push([lat, lon]);
+            
+            const liveIcon = L.divIcon({
+                html: '✈️',
+                iconSize: [28, 28],
+                className: 'live-aircraft-marker',
+                iconAnchor: [14, 14]
+            });
+            
+            const marker = L.marker([lat, lon], { icon: liveIcon }).addTo(flightMap);
+            marker.bindPopup(`
+                <b> ${a.callsign}</b><br>
+                 ${a.icao24}<br>
+                 ${lat.toFixed(4)}, ${lon.toFixed(4)}<br>
+                 Высота: ${a.altitude || '—'} м<br>
+                 Скорость: ${a.speed || '—'} уз<br>
+                🟢 Live отслеживание
+            `);
+            window.liveMarkers.push(marker);
+        } else {
+            console.log(`❌ Пропускаем ${a.callsign}: невалидные координаты`);
+        }
+    });
+    
+
+    if (hasMarkers && bounds.length > 0) {
+        const mapBounds = L.latLngBounds(bounds);
+        flightMap.fitBounds(mapBounds, { padding: [50, 50] });
+    }
+}
+document.getElementById('searchLiveBtn')?.addEventListener('click', function() {
+    const callsign = document.getElementById('liveCallsign').value.trim();
+    if (!callsign) {
+        alert('Введите позывной самолета');
+        return;
+    }
+    
+    fetch('/flights/api/search-live/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({callsign: callsign})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            alert(`✅ Самолет ${data.aircraft.callsign} добавлен в отслеживание!`);
+            document.getElementById('liveCallsign').value = '';
+            loadTrackedAircraft();
+        } else {
+            alert('❌ Ошибка: ' + data.error);
+        }
+    });
+});
+
+
+function startAutoUpdate() {
+    if (updateInterval) clearInterval(updateInterval);
+    updateInterval = setInterval(() => {
+        loadTrackedAircraft();
+    }, 30000);
+}
+
+loadTrackedAircraft();
+startAutoUpdate();
+</script>
+
+<style>
+.live-aircraft-marker {
+    background: #dc3545;
+    border-radius: 50%;
+    border: 2px solid white;
+    box-shadow: 0 0 5px rgba(0,0,0,0.5);
+    font-size: 16px;
+    text-align: center;
+    line-height: 20px;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.8; }
+    100% { transform: scale(1); opacity: 1; }
+}
+</style>
+<script>
+    const aircraftTypes = {{ aircraft_types|safe }};
+    const aircraftCounts = {{ aircraft_counts|safe }};
+    const aircraftHours = {{ aircraft_hours|safe }};
+    const aircraftColors = {{ aircraft_colors|safe }};
+    
+    console.log('Данные из Django:');
+    console.log('Типы ВС:', aircraftTypes);
+    console.log('Количество:', aircraftCounts);
+    console.log('Часы:', aircraftHours);
+    console.log('Цвета:', aircraftColors);
+</script>
+
+
+<div class="main-grid">
+    <div class="card">
+        <div class="card-header">Последний FLIGHT PLAN</div>
+        <div id="latestFlightContainer">
+            {% if recent_flights %}
+                {% with flight=recent_flights.0 %}
+                <div class="flight-strip">
+                    <span class="route-large">{{ flight.callsign }}</span>
+                    <span class="ac-reg">{{ flight.aircraft.type_code|default:"B738" }}</span>
+                    <div class="time-stats">
+                        <span>{{ flight.origin_airport.icao_code|default:"UUEE" }}</span>
+                        <span>→</span>
+                        <span>{{ flight.dest_airport.icao_code|default:"ULLI" }}</span>
+                    </div>
+                </div>
+                <div class="flight-info">
+                    <div>{{ flight.origin_airport.name|default:"Москва Шереметьево" }}</div>
+                    <div>→</div>
+                    <div>{{ flight.dest_airport.name|default:"Санкт-Петербург" }}</div>
+                </div>
+                <div class="flight-times">
+                    <span>DEP: {{ flight.sched_off|date:"d M H:i"|default:"15 May 08:00" }}Z</span>
+                    <span>ENR: {{ flight.enroute_time }} min</span>
+                </div>
+                <div class="action-grid">
+                    <a href="{% url 'flights:flight_detail' flight.id %}" class="small-btn">Посмотреть FLIGHT PLAN</a>
+                </div>
+                {% endwith %}
+            {% else %}
+                <div class="empty-state">
+                    <span class="plus-icon">✈️</span>
+                    НЕТ ПОЛЕТОВ<br>ДОБАВЬТЕ ЧЕРЕЗ БАЗУ РЕЙСОВ
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+<div class="card">
+    <div class="card-header">ТИПЫ ВС · ВСЕ ПОЛЕТЫ</div>
+    <div id="aircraftStatsContainer">
+        <div style="height: 200px; position: relative;">
+            <canvas id="aircraftChart" style="width: 100%; height: 100%;"></canvas>
+        </div>
+        <div id="aircraftLegend" style="margin-top: 20px;"></div>
+    </div>
+</div>
+
+<script>
+window.addEventListener('load', function() {
+    console.log('=== СОЗДАНИЕ ДИАГРАММЫ ===');
+    
+
+    const types = aircraftTypes || [];
+    const counts = aircraftCounts || [];
+    const colors = aircraftColors || [];
+    const hours = aircraftHours || [];
+    
+    console.log('Типы:', types);
+    console.log('Количество:', counts);
+    console.log('Цвета:', colors);
+    
+    const canvas = document.getElementById('aircraftChart');
+    if (!canvas) {
+        console.error('Canvas не найден!');
+        return;
+    }
+    
+    if (types.length === 0) {
+        console.log('Нет данных для диаграммы');
+        const container = document.getElementById('aircraftStatsContainer');
+        if (container) {
+            container.innerHTML = '<div style="padding: 40px; text-align: center; color: #666;"> Нет данных о полетах<br><small>Добавьте рейсы из базы выше</small></div>';
+        }
+        return;
+    }
+
+    const ctx = canvas.getContext('2d');
+
+    if (window.myChart) {
+        window.myChart.destroy();
+    }
+    
+    window.myChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: types,
+            datasets: [{
+                data: counts,
+                backgroundColor: colors.length ? colors : ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { font: { size: 11 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+            const label = context.label || '';
+            const value = context.raw || 0;
+            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+            const percent = ((value / total) * 100).toFixed(1);
+            const totalHours = hours[context.dataIndex] || 0;
+            const h = Math.floor(totalHours);
+            const m = Math.round((totalHours % 1) * 60);
+            const timeStr = `${h} ч ${m} мин`;
+            return `${label}: ${value} полетов (${percent}%) | ${timeStr}`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    console.log('✅ Диаграмма успешно создана!');
+    
+
+const legendContainer = document.getElementById('aircraftLegend');
+if (legendContainer) {
+    let html = '<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 10px;">';
+    types.forEach((type, i) => {
+        const totalHours = hours[i] || 0;
+        const h = Math.floor(totalHours);
+        const m = Math.round((totalHours % 1) * 60);
+        const timeStr = `${h} ч ${m} мин`;
+        
+        html += `
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="display: inline-block; width: 12px; height: 12px; background: ${colors[i] || '#ccc'}; border-radius: 2px;"></span>
+                <span style="font-size: 12px;">${type}: ${counts[i]} пол. | ${timeStr}</span>
+            </div>
+        `;
+    });
+    html += '</div>';
+    legendContainer.innerHTML = html;
+}
+});
+</script>
+</div>
+
+<div class="map-calendar-grid">
+    <div class="calendar-section">
+        <div class="calendar-header">
+            <div class="month-nav">
+                <button id="prevMonth">←</button>
+                <span class="current-month" id="currentMonth"></span>
+                <button id="nextMonth">→</button>
+            </div>
+        </div>
+        <div id="calendarGrid" class="calendar-grid"></div>
+        <div class="calendar-legend">
+            <div class="legend-item">
+                <span class="legend-color today-legend"></span>
+                <span class="legend-text">Сегодня</span>
+            </div>
+            <div class="legend-item">
+                <span class="legend-color flight-legend"></span>
+                <span class="legend-text">День полета</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="map-section">
+        <div class="card-header"> КАРТА МАРШРУТОВ</div>
+        <div id="map" style="height: 400px; width: 100%; background: #f0f0f0;"></div>
+        <div class="map-controls">
+            <button class="small-btn" id="resetMapBtn">СБРОСИТЬ</button>
+            <button class="small-btn" id="showAllRoutesBtn">ПОКАЗАТЬ ВСЕ</button>
+        </div>
+    </div>
+</div>
+
+
+<div class="recent-section">
+    <div class="recent-header">
+        <span>ПОСЛЕДНИЕ ПОЛЕТЫ</span>
+        <button class="small-btn" id="showMoreBtn">ПОКАЗАТЬ ЕЩЕ ↓</button>
+    </div>
+    
+    <table class="flights-table">
+        <thead>
+            <tr><th>РЕЙС</th><th>ОТКУДА</th><th>КУДА</th><th>ТИП</th><th>БОРТ</th><th>ВРЕМЯ</th><th>ДЛИТ.</th><th>ДАТА</th><th>ДЕЙСТВИЕ</th></tr>
+        </thead>
+        <tbody>
+            {% for flight in recent_flights %}
+            <tr data-url="{% url 'flights:flight_detail' flight.id %}">
+                <td><strong>{{ flight.callsign }}</strong></td>
+                <td>{{ flight.origin_airport.icao_code|default:"UUEE" }}</td>
+                <td>{{ flight.dest_airport.icao_code|default:"ULLI" }}</td>
+                <td>{{ flight.aircraft.type_code|default:"B738" }}</td>
+                <td>{{ flight.reg|default:"RA-73251" }}</td>
+                <td>{{ flight.sched_off|date:"d M H:i"|default:"15 May 08:00" }}Z</td>
+                <td>{{ flight.enroute_time }} мин</td>
+                <td>{{ flight.flight_date|date:"d M y"|default:"15 May 25" }}</td>
+                <td><a href="{% url 'flights:flight_detail' flight.id %}" class="table-action">FPL</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" class="empty-state">Нет полетов. Добавьте рейс из базы выше!</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+<div id="confirmModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">✈️ ПОДТВЕРЖДЕНИЕ</div>
+        <div class="modal-body" id="modalMessage">
+            Добавить рейс?
+        </div>
+        <div class="modal-buttons">
+            <button id="modalConfirmBtn" class="modal-btn modal-btn-confirm">ДА</button>
+            <button id="modalCancelBtn" class="modal-btn modal-btn-cancel">НЕТ</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+<script src="{% static 'js/calendar.js' %}"></script>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+let allAirlines = [];
+let allAircraftTypes = [];
+let allOrigins = [];
+let allDestinations = [];
+let pendingFlight = null;
+
+function loadRealFlights() {
+    fetch('/flights/api/real-flights/')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                allAirlines = [...new Set(data.filters.airlines)];
+                allAircraftTypes = [...new Set(data.filters.aircraft_types)];
+                allOrigins = [...new Set(data.filters.origins)];
+                allDestinations = [...new Set(data.filters.destinations)];
+                updateFilterOptions();
+                displayFlights(data.flights);
+            }
+        });
+}
+
+function updateFilterOptions() {
+    const airlineSelect = document.getElementById('filterAirline');
+    airlineSelect.innerHTML = '<option value="">Авиакомпания</option>';
+    allAirlines.forEach(airline => {
+        airlineSelect.innerHTML += `<option value="${airline}">${airline}</option>`;
+    });
+    
+    const aircraftSelect = document.getElementById('filterAircraft');
+    aircraftSelect.innerHTML = '<option value="">Тип ВС</option>';
+    allAircraftTypes.forEach(ac => {
+        aircraftSelect.innerHTML += `<option value="${ac}">${ac}</option>`;
+    });
+    
+    const originSelect = document.getElementById('filterOrigin');
+    originSelect.innerHTML = '<option value="">Аэропорт вылета</option>';
+    allOrigins.forEach(origin => {
+        originSelect.innerHTML += `<option value="${origin}">${origin}</option>`;
+    });
+    
+    const destinationSelect = document.getElementById('filterDestination');
+    destinationSelect.innerHTML = '<option value="">Аэропорт прибытия</option>';
+    allDestinations.forEach(dest => {
+        destinationSelect.innerHTML += `<option value="${dest}">${dest}</option>`;
+    });
+}
+
+function displayFlights(flights) {
+    const container = document.getElementById('flightsGrid');
+    if (!flights || flights.length === 0) {
+        container.innerHTML = '<div style="padding: 20px; text-align: center; grid-column: 1/-1;">Нет рейсов в базе</div>';
+        return;
+    }
+    
+    const airportNames = {
+        'UUEE': 'Шереметьево (Москва)',
+        'ULLI': 'Пулково (СПб)',
+        'URSS': 'Адлер (Сочи)',
+        'UNNT': 'Толмачёво (Новосибирск)',
+        'USBB': 'Кольцово (Екатеринбург)',
+        'UUWW': 'Внуково (Москва)',
+        'UUDD': 'Домодедово (Москва)',
+        'UWGG': 'Стригино (Нижний Новгород)',
+        'UWKD': 'Казань',
+        'URRR': 'Платов (Ростов-на-Дону)',
+        'UWKE': 'Бегишево (Нижнекамск)'
+    };
+    
+    let html = '';
+    flights.forEach(flight => {
+        const originName = airportNames[flight.origin] || flight.origin_name || flight.origin;
+        const destName = airportNames[flight.destination] || flight.dest_name || flight.destination;
+        
+        html += `
+            <div class="flight-card" data-id="${flight.id}" data-callsign="${flight.callsign}" data-date="${flight.flight_date}" data-tail="${flight.tail_number}" data-airline="${flight.airline}" data-origin="${flight.origin}" data-dest="${flight.destination}">
+                <div class="flight-card-header">
+                    <span> ${flight.callsign}</span>
+                    <span> ${flight.tail_number}</span>
+                </div>
+                <div class="flight-card-body">
+                    <div class="flight-card-route">
+                        ${flight.origin}<br>
+                        <span class="flight-card-airport">${originName}</span>
+                        ↓<br>
+                        ${flight.destination}<br>
+                        <span class="flight-card-airport">${destName}</span>
+                    </div>
+                    <div class="flight-card-details">
+                        <div><span class="label">Компания:</span> <span class="value">${flight.airline}</span></div>
+                        <div><span class="label">Тип ВС:</span> <span class="value">${flight.aircraft_type}</span></div>
+                        <div><span class="label">Расстояние:</span> <span class="value">${flight.distance} км</span></div>
+                        <div><span class="label">Дата:</span> <span class="value">${flight.flight_date}</span></div>
+                        <div><span class="label">Время:</span> <span class="value">${flight.dep_time} → ${flight.arr_time}</span></div>
+                    </div>
+                </div>
+                <div class="flight-card-footer">
+                    <span> ${flight.flight_time} минут</span>
+                    <span> Нажмите, чтобы добавить</span>
+                </div>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+    
+    document.querySelectorAll('.flight-card').forEach(card => {
+        card.addEventListener('click', function() {
+            pendingFlight = {
+                flightId: this.dataset.id,
+                callsign: this.dataset.callsign,
+                flightDate: this.dataset.date,
+                tailNumber: this.dataset.tail,
+                airline: this.dataset.airline,
+                origin: this.dataset.origin,
+                dest: this.dataset.dest
+            };
+            
+            const originNameFull = airportNames[pendingFlight.origin] || pendingFlight.origin;
+            const destNameFull = airportNames[pendingFlight.dest] || pendingFlight.dest;
+            
+            document.getElementById('modalMessage').innerHTML = `
+                <strong> ${pendingFlight.callsign}</strong><br>
+                 Борт: ${pendingFlight.tailNumber}<br>
+                 ${pendingFlight.airline}<br>
+                 ${pendingFlight.origin} (${originNameFull})<br>
+                 ${pendingFlight.dest} (${destNameFull})<br>
+                 Дата: ${pendingFlight.flightDate}<br><br>
+                Добавить этот рейс в свой профиль?
+            `;
+            document.getElementById('confirmModal').style.display = 'flex';
+        });
+    });
+}
+
+document.getElementById('modalConfirmBtn')?.addEventListener('click', function() {
+    if (pendingFlight) {
+        fetch('/flights/api/add-real-flight/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                flight_id: pendingFlight.flightId,
+                flight_date: pendingFlight.flightDate
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('confirmModal').style.display = 'none';
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Ошибка: ' + data.error);
+            }
+        });
+    }
+});
+
+document.getElementById('modalCancelBtn')?.addEventListener('click', function() {
+    document.getElementById('confirmModal').style.display = 'none';
+    pendingFlight = null;
+});
+
+window.addEventListener('click', function(event) {
+    const modal = document.getElementById('confirmModal');
+    if (event.target === modal) {
+        modal.style.display = 'none';
+        pendingFlight = null;
+    }
+});
+
+document.getElementById('applyFiltersBtn')?.addEventListener('click', function() {
+    const airline = document.getElementById('filterAirline').value;
+    const aircraft = document.getElementById('filterAircraft').value;
+    const origin = document.getElementById('filterOrigin').value;
+    const destination = document.getElementById('filterDestination').value;
+    
+    let url = '/flights/api/real-flights/';
+    let params = [];
+    if (airline) params.push(`airline=${encodeURIComponent(airline)}`);
+    if (aircraft) params.push(`aircraft=${encodeURIComponent(aircraft)}`);
+    if (origin) params.push(`origin=${encodeURIComponent(origin)}`);
+    if (destination) params.push(`destination=${encodeURIComponent(destination)}`);
+    if (params.length) url += '?' + params.join('&');
+    
+    fetch(url).then(r => r.json()).then(data => { if (data.success) displayFlights(data.flights); });
+});
+
+document.getElementById('applyDateFilterBtn')?.addEventListener('click', function() {
+    const dateFrom = document.getElementById('filterDateFrom').value;
+    const dateTo = document.getElementById('filterDateTo').value;
+    let url = '/flights/api/real-flights/?';
+    if (dateFrom) url += `date_from=${dateFrom}&`;
+    if (dateTo) url += `date_to=${dateTo}`;
+    fetch(url).then(r => r.json()).then(data => { if (data.success) displayFlights(data.flights); });
+});
+
+document.getElementById('resetDatesBtn')?.addEventListener('click', function() {
+    document.getElementById('filterDateFrom').value = '';
+    document.getElementById('filterDateTo').value = '';
+    loadRealFlights();
+});
+
+document.querySelectorAll('.flights-table tbody tr').forEach(row => {
+    row.addEventListener('click', function(e) {
+        if (e.target.tagName === 'A') return;
+        const url = this.dataset.url;
+        if (url) window.location.href = url;
+    });
+});
+
+document.getElementById('showMoreBtn')?.addEventListener('click', function() {
+    window.location.href = '{% url "flights:flight_list" %}';
+});
+
+loadRealFlights();
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    const dropdownBtn = document.querySelector('.dropdown-btn');
+    const dropdownContent = document.querySelector('.dropdown-content');
+    
+    if (dropdownBtn && dropdownContent) {
+        dropdownBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            dropdownContent.classList.toggle('show');
+        });
+        
+        window.addEventListener('click', function() {
+            dropdownContent.classList.remove('show');
+        });
+        
+        dropdownContent.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    }
+});
+</script>
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{% static 'js/map.js' %}"></script>
+{% endblock %}

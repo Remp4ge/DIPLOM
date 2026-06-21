@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}All Flights - Pilot Logbook{% endblock %}
+
+{% block content %}
+<div class="recent-section">
+    <div class="recent-header">
+        <span>ALL FLIGHTS</span>
+        <a href="{% url 'dashboard' %}" class="small-btn">← BACK TO DASHBOARD</a>
+    </div>
+    
+    <table class="flights-table">
+        <thead>
+            <tr>
+                <th>FLIGHT</th>
+                <th>DEPART</th>
+                <th>ARRIVE</th>
+                <th>AC</th>
+                <th>DEP TIME</th>
+                <th>ENROUTE</th>
+                <th>DATE</th>
+                <th>ACT</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for flight in flights %}
+            <tr data-url="{% url 'flights:flight_detail' flight.id %}">
+                <td><strong>{{ flight.callsign }}</strong></td>
+                <td>{{ flight.origin_airport.icao_code|default:"KDFW" }}</td>
+                <td>{{ flight.dest_airport.icao_code|default:"KMCI" }}</td>
+                <td>{{ flight.aircraft.type_code|default:"B738" }}</td>
+                <td>{{ flight.sched_off|date:"d M H:i"|default:"25 Feb 17:30" }}Z</td>
+                <td>{{ flight.enroute_time }} min</td>
+                <td>{{ flight.flight_date|date:"d M y"|default:"25 Feb 26" }}</td>
+                <td>
+                    <a href="{% url 'flights:flight_detail' flight.id %}" class="table-action">FPL</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" class="empty-state">No flights yet. Upload your first XML file!</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.flights-table tbody tr').forEach(row => {
+        row.addEventListener('click', function(e) {
+            if (e.target.tagName === 'A' || e.target.closest('a')) {
+                return;
+            }
+            const url = this.dataset.url;
+            if (url) {
+                window.location.href = url;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

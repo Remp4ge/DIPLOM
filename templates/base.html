@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Pilot Logbook{% endblock %}</title>
+    
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    .leaflet-control-attribution {
+        display: none !important;
+    }
+</style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar">
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div class="date-box" id="currentDate"></div>
+            </div>
+            
+            <div class="action-buttons">
+    {% if user.is_authenticated %}
+        <span class="user-greeting">
+    {% if request.session.lang == 'en' %}Hello{% else %}Здравствуйте{% endif %}, 
+    {{ user.first_name }}
+    {% if user.profile.patronymic %} {{ user.profile.patronymic }}{% endif %}
+</span>
+<a href="/flights/about/" class="action-btn">О нас</a>
+<div class="dropdown">
+<button class="action-btn dropdown-btn">
+     {% if request.session.lang == 'en' %}PROFILE{% else %}ЛИЧНЫЙ КАБИНЕТ{% endif %} ▼
+</button>
+   <div class="dropdown-content">
+    <div class="dropdown-user-info">
+        <strong>{{ user.username }}</strong>
+        <span>{{ user.email }}</span>
+    </div>
+    <hr>
+    <div class="dropdown-section">
+        <div class="dropdown-section-title"> Язык </div>
+        <div class="language-switcher-dropdown">
+            <button class="lang-dropdown-btn {% if request.session.lang == 'ru' or not request.session.lang %}active{% endif %}" data-lang="ru">Русский</button>
+            <button class="lang-dropdown-btn {% if request.session.lang == 'en' %}active{% endif %}" data-lang="en">English</button>
+        </div>
+    </div>
+    <hr>
+    <div class="dropdown-section">
+        <div class="dropdown-section-title"> Тема </div>
+        <div class="theme-switcher">
+            <button class="theme-btn" data-theme="light"> Светлая</button>
+            <button class="theme-btn" data-theme="dark"> Темная</button>
+        </div>
+    </div>
+    <hr>
+</div>
+</div>
+        <form action="{% url 'logout' %}" method="post" style="display: inline;">
+            {% csrf_token %}
+            <button type="submit" class="action-btn" style="background: transparent; cursor: pointer;">
+                {% if request.session.lang == 'en' %}LOGOUT{% else %}ВЫЙТИ{% endif %}
+            </button>
+        </form>
+{% else %}
+    <a href="{% url 'login' %}" class="action-btn">
+        {% if request.session.lang == 'en' %}LOGIN{% else %}ВХОД{% endif %}
+    </a>
+{% endif %}
+</div>
+        </div>
+
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{% static 'js/dashboard.js' %}"></script>
+    <script src="{% static 'js/calendar.js' %}"></script>
+    <script src="{% static 'js/map.js' %}"></script>
+    
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const lang = this.dataset.lang;
+
+                fetch('/set-language/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: 'lang=' + lang
+                }).then(() => {
+                    window.location.reload();
+                });
+            });
+        });
+    });
+
+document.addEventListener('DOMContentLoaded', function() {
+    const dropdownBtn = document.querySelector('.dropdown-btn');
+    const dropdownContent = document.querySelector('.dropdown-content');
+    
+    if (dropdownBtn && dropdownContent) {
+        dropdownBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            dropdownContent.classList.toggle('show');
+        });
+        
+        window.addEventListener('click', function() {
+            dropdownContent.classList.remove('show');
+        });
+        
+        dropdownContent.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    }
+
+    document.getElementById('clearAllDataLink')?.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (confirm('⚠️ Удалить все ваши полеты? Это действие нельзя отменить!')) {
+            fetch('/flights/api/clear-all/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken') }
+            }).then(() => location.reload());
+        }
+    });
+
+    document.querySelectorAll('.lang-dropdown-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const lang = this.dataset.lang;
+            fetch('/set-language/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: 'lang=' + lang
+            }).then(() => location.reload());
+        });
+    });
+    
+
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.body.classList.toggle('dark-theme', savedTheme === 'dark');
+    
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === savedTheme);
+        btn.addEventListener('click', function() {
+            const theme = this.dataset.theme;
+            localStorage.setItem('theme', theme);
+            document.body.classList.toggle('dark-theme', theme === 'dark');
+            
+            document.querySelectorAll('.theme-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.theme === theme);
+            });
+        });
+    });
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Скрипт загружен');
+    
+    const dropdownBtn = document.querySelector('.dropdown-btn');
+    console.log('Кнопка найдена:', dropdownBtn);
+    
+    if (dropdownBtn) {
+        dropdownBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            console.log('Клик по кнопке!');
+            const dropdownContent = document.querySelector('.dropdown-content');
+            dropdownContent.classList.toggle('show');
+            console.log('Меню видимо:', dropdownContent.classList.contains('show'));
+        });
+    } else {
+        console.log('Кнопка НЕ найдена! Проверьте класс .dropdown-btn');
+    }
+});
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+    
+</body>
+</html>

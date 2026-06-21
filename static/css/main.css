@@ -1,0 +1,1239 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+    background-color: #f2f2f2;
+    color: #1d1d1f;
+    min-height: 100vh;
+    padding: 24px;
+}
+
+.dashboard {
+    max-width: 1600px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    border: 1px solid #222;
+    padding: 32px;
+}
+
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    gap: 20px;
+    border-bottom: 2px solid #000;
+    padding-bottom: 16px;
+}
+
+.date-box {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #333;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.user-greeting {
+    font-weight: 600;
+    margin-right: 10px;
+}
+
+.action-btn {
+    background: transparent;
+    border: 1.5px solid #000;
+    color: #000;
+    padding: 10px 24px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: 0.15s;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.action-btn:hover {
+    background: #000;
+    color: white;
+}
+
+.action-btn.primary {
+    background: #000;
+    color: white;
+    border: 1.5px solid #000;
+}
+
+/* Сообщения */
+.messages {
+    margin-bottom: 20px;
+}
+
+.alert {
+    padding: 15px;
+    border: 1px solid #000;
+    margin-bottom: 10px;
+}
+
+.alert-success {
+    background: #d4edda;
+    border-color: #155724;
+}
+
+.alert-error {
+    background: #f8d7da;
+    border-color: #721c24;
+}
+
+/* Сетка двух колонок */
+.main-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+/* Карточки */
+.card {
+    background: #ffffff;
+    border: 1px solid #000;
+    padding: 24px;
+}
+
+.card-header {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #444;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #000;
+    padding-bottom: 8px;
+    font-weight: 600;
+}
+
+/* Flight strip */
+.flight-strip {
+    background: #fafafa;
+    border: 1px solid #000;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.route-large {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #000;
+    font-family: 'SF Mono', 'Courier New', monospace;
+}
+
+.ac-reg {
+    background: #000;
+    color: white;
+    padding: 6px 20px;
+    font-weight: 600;
+    font-size: 1.2rem;
+    border: none;
+}
+
+.time-stats {
+    display: flex;
+    gap: 30px;
+    color: #333;
+    font-weight: 500;
+}
+
+.flight-info {
+    display: flex;
+    justify-content: space-between;
+    margin: 15px 0;
+    color: #333;
+    font-size: 0.9rem;
+}
+
+.flight-times {
+    display: flex;
+    gap: 20px;
+    margin-top: 10px;
+    font-size: 0.8rem;
+}
+
+/* Кнопки действий */
+.action-grid {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.small-btn {
+    background: transparent;
+    border: 1px solid #000;
+    padding: 8px 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-decoration: none;
+    color: #000;
+    display: inline-block;
+}
+
+.small-btn:hover {
+    background: #000;
+    color: white;
+}
+
+/* Блок загрузки */
+.upload-section {
+    width: 100%;
+    margin-bottom: 40px;
+}
+
+.upload-area {
+    border: 3px dashed #000;
+    background: #fafafa;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+    width: 100%;
+}
+
+.upload-area:hover {
+    background: #f0f0f0;
+    border-color: #333;
+}
+
+.upload-area.dragover {
+    background: #e0e0e0;
+    border-color: #000;
+    border-style: solid;
+}
+
+.upload-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+
+.upload-title {
+    font-size: 18px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+.upload-subtitle {
+    font-size: 12px;
+    color: #666;
+    text-transform: uppercase;
+}
+
+.hidden {
+    display: none;
+}
+
+/* Пустое состояние */
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: #f9f9f9;
+    border: 1px dashed #888;
+    color: #444;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.empty-state .plus-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 20px;
+    color: #000;
+}
+
+/* Сетка для календаря и карты */
+.map-calendar-grid {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 24px;
+    margin-bottom: 40px;
+}
+
+/* Календарь */
+.calendar-section {
+    border: 1px solid #000;
+    padding: 16px;
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+.month-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    justify-content: space-between;
+}
+
+.month-nav button {
+    background: transparent;
+    border: 1px solid #000;
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.month-nav button:hover {
+    background: #000;
+    color: white;
+}
+
+.current-month {
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    margin-bottom: 12px;
+}
+
+.calendar-day-header {
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    color: #666;
+    padding: 4px 0;
+}
+
+.calendar-day {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #eee;
+    cursor: pointer;
+    font-size: 0.7rem;
+    font-weight: 500;
+    transition: 0.1s;
+}
+
+.calendar-day:hover {
+    background: #f0f0f0;
+}
+
+.calendar-day.has-flight {
+    background: #000;
+    color: white;
+}
+
+.calendar-day.has-flight .day-number {
+    color: white;
+    font-weight: 700;
+}
+
+.calendar-day.today {
+    border: 2px solid #000;
+    font-weight: 700;
+}
+
+.flight-indicator {
+    width: 4px;
+    height: 4px;
+    background: white;
+    margin-top: 2px;
+}
+
+.calendar-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 0.7rem;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border: 1px solid #000;
+}
+
+.legend-color.today-legend {
+    border: 2px solid #000;
+    background: transparent;
+}
+
+.legend-color.flight-legend {
+    background: #000;
+}
+
+/* Карта */
+.map-section {
+    border: 1px solid #000;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+}
+
+.map-container {
+    width: 100%;
+    height: 300px;
+    background: #f0f0f0;
+    border: 1px solid #000;
+    margin: 10px 0;
+    z-index: 1;
+}
+
+.map-controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+/* Таблица рейсов */
+.recent-section {
+    border: 1px solid #000;
+    padding: 24px;
+    margin-top: 24px;
+}
+
+.recent-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    color: #333;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    border-bottom: 1px solid #000;
+    padding-bottom: 8px;
+}
+
+.flights-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.flights-table th {
+    text-align: left;
+    color: #444;
+    font-weight: 600;
+    padding: 12px 4px;
+    border-bottom: 1px solid #000;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+}
+
+.flights-table td {
+    padding: 14px 4px;
+    border-bottom: 1px solid #ddd;
+    cursor: pointer;
+}
+
+.flights-table tr:hover {
+    background: #f5f5f5;
+}
+
+.table-action {
+    background: transparent;
+    border: 1px solid #000;
+    color: #000;
+    padding: 4px 14px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.table-action:hover {
+    background: #000;
+    color: white;
+}
+
+/* Аутентификация */
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 70vh;
+}
+
+.auth-card {
+    width: 400px;
+    padding: 40px;
+    border: 2px solid #000;
+    background: white;
+}
+
+.auth-card h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 1.5rem;
+}
+
+.auth-form .form-group {
+    margin-bottom: 20px;
+}
+
+.auth-form label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #000;
+    font-size: 1rem;
+}
+
+.btn-block {
+    width: 100%;
+    padding: 15px;
+    font-size: 1rem;
+}
+
+.btn-primary {
+    background: #000;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-primary:hover {
+    background: #333;
+}
+
+.error-message, .field-error {
+    color: #dc3545;
+    font-size: 0.8rem;
+    margin-top: 5px;
+}
+
+.auth-links {
+    margin-top: 20px;
+    text-align: center;
+}
+
+.auth-links a {
+    color: #000;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.auth-links a:hover {
+    text-decoration: underline;
+}
+/* Круговая диаграмма */
+.chart-container {
+    width: 100%;
+    height: 250px;
+    margin: 20px 0;
+    position: relative;
+}
+
+.aircraft-stat {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 0.85rem;
+}
+
+.aircraft-stat:last-child {
+    border-bottom: none;
+}
+
+.stat-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+
+.stat-value {
+    font-weight: 600;
+}
+.aircraft-legend {
+    margin-top: 20px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.aircraft-legend::-webkit-scrollbar {
+    width: 4px;
+}
+
+.aircraft-legend::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.aircraft-legend::-webkit-scrollbar-thumb {
+    background: #888;
+}
+
+.aircraft-legend::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+/* Переключатель языка */
+.language-switcher {
+    display: flex;
+    border: 2px solid #000;
+    overflow: hidden;
+}
+
+.lang-btn {
+    background: transparent;
+    border: none;
+    padding: 8px 16px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: 0.15s;
+    border-right: 1px solid #000;
+}
+
+.lang-btn:last-child {
+    border-right: none;
+}
+
+.lang-btn.active {
+    background: #000;
+    color: white;
+}
+
+.lang-btn:hover:not(.active) {
+    background: #f0f0f0;
+}
+/* Сетка для карточек рейсов */
+.flights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    padding: 15px;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+.flight-card {
+    border: 2px solid #000;
+    background: white;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.flight-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.flight-card-header {
+    background: #000;
+    color: white;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.flight-card-body {
+    padding: 12px;
+}
+
+.flight-card-route {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.flight-card-details {
+    font-size: 12px;
+    color: #666;
+    line-height: 1.5;
+}
+
+/* Модальное окно */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: white;
+    border: 3px solid #000;
+    max-width: 450px;
+    width: 90%;
+    padding: 25px;
+    text-align: center;
+}
+
+.modal-header {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.modal-body {
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.modal-btn {
+    padding: 10px 25px;
+    border: 2px solid #000;
+    background: transparent;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.modal-btn-confirm {
+    background: #000;
+    color: white;
+}
+
+.modal-btn-confirm:hover {
+    background: #333;
+}
+
+.modal-btn-cancel:hover {
+    background: #f0f0f0;
+}
+/* Сетка для карточек рейсов */
+.flights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    padding: 15px;
+}
+
+.flight-card {
+    border: 2px solid #000;
+    background: white;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.flight-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.flight-card-header {
+    background: #000;
+    color: white;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.flight-card-body {
+    padding: 12px;
+}
+
+.flight-card-route {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.flight-card-details {
+    font-size: 12px;
+    color: #666;
+    line-height: 1.5;
+}
+
+/* Модальное окно */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: white;
+    border: 3px solid #000;
+    max-width: 450px;
+    width: 90%;
+    padding: 25px;
+    text-align: center;
+}
+
+.modal-header {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.modal-body {
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+}
+
+.modal-btn {
+    padding: 10px 25px;
+    border: 2px solid #000;
+    background: transparent;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.modal-btn-confirm {
+    background: #000;
+    color: white;
+}
+
+.modal-btn-confirm:hover {
+    background: #333;
+}
+
+.modal-btn-cancel:hover {
+    background: #f0f0f0;
+}
+#flightsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    padding: 15px;
+}
+
+.flight-card {
+    border: 2px solid #000;
+    background: white;
+    cursor: pointer;
+}
+
+.flight-card-header {
+    background: #000;
+    color: white;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.flight-card-body {
+    padding: 12px;
+}
+
+.flight-card-route {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.flight-card-details {
+    font-size: 12px;
+    color: #666;
+}
+.flights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    padding: 20px;
+}
+
+.flight-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    overflow: hidden;
+    transition: 0.2s;
+    cursor: pointer;
+    border: 1px solid #e0e0e0;
+}
+
+.flight-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+.flight-card-header {
+    background: #000;
+    color: white;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.flight-card-body {
+    padding: 16px;
+}
+
+.flight-card-route {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 12px;
+    text-align: center;
+    background: #fafafa;
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.flight-card-airport {
+    font-size: 11px;
+    color: #888;
+    margin-top: 2px;
+}
+
+.flight-card-details {
+    font-size: 13px;
+    color: #444;
+    line-height: 1.8;
+}
+
+.flight-card-details div {
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dotted #eee;
+    padding-bottom: 4px;
+}
+
+.flight-card-details .label {
+    font-weight: 600;
+    color: #333;
+}
+
+.flight-card-details .value {
+    color: #555;
+}
+
+.flight-card-footer {
+    padding: 12px 16px;
+    border-top: 1px solid #eee;
+    font-size: 12px;
+    color: #777;
+    display: flex;
+    justify-content: space-between;
+    background: #fafafa;
+}
+/* Dropdown меню */
+.dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.dropdown-btn {
+    cursor: pointer;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    background-color: #fff;
+    min-width: 280px;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    border: 2px solid #000;
+    z-index: 1000;
+    margin-top: 5px;
+}
+
+.dropdown-content.show {
+    display: block;
+}
+
+.dropdown-user-info {
+    padding: 12px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #ddd;
+}
+
+.dropdown-user-info strong {
+    display: block;
+    font-size: 14px;
+}
+
+.dropdown-user-info span {
+    display: block;
+    font-size: 11px;
+    color: #666;
+    margin-top: 4px;
+}
+
+.dropdown-stats {
+    display: flex;
+    padding: 10px;
+    gap: 15px;
+    justify-content: space-around;
+    background: #fff;
+}
+
+.dropdown-stat {
+    text-align: center;
+}
+
+.dropdown-stat .stat-num {
+    display: block;
+    font-size: 20px;
+    font-weight: bold;
+    color: #000;
+}
+
+.dropdown-stat .stat-label {
+    font-size: 10px;
+    color: #666;
+}
+
+.dropdown-content hr {
+    margin: 5px 0;
+    border: none;
+    border-top: 1px solid #eee;
+}
+
+.dropdown-content a {
+    display: block;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: #333;
+    font-size: 13px;
+    transition: background 0.2s;
+}
+
+.dropdown-content a:hover {
+    background: #f0f0f0;
+}
+/* Dropdown секции */
+.dropdown-section {
+    padding: 10px 12px;
+}
+
+.dropdown-section-title {
+    font-size: 11px;
+    font-weight: bold;
+    color: #666;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Переключатель языка в dropdown */
+.language-switcher-dropdown {
+    display: flex;
+    gap: 10px;
+}
+
+.lang-dropdown-btn {
+    background: transparent;
+    border: 1px solid #ddd;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: 0.2s;
+}
+
+.lang-dropdown-btn.active {
+    background: #000;
+    color: white;
+    border-color: #000;
+}
+
+.lang-dropdown-btn:hover:not(.active) {
+    background: #f0f0f0;
+}
+
+/* Переключатель темы */
+.theme-switcher {
+    display: flex;
+    gap: 10px;
+}
+
+.theme-btn {
+    background: transparent;
+    border: 1px solid #ddd;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: 0.2s;
+}
+
+.theme-btn.active {
+    background: #000;
+    color: white;
+    border-color: #000;
+}
+
+.theme-btn:hover:not(.active) {
+    background: #f0f0f0;
+}
+
+/* Темная тема */
+body.dark-theme {
+    background-color: #1a1a2e;
+    color: #eee;
+}
+
+body.dark-theme .dashboard {
+    background-color: #16213e;
+    border-color: #0f3460;
+}
+
+body.dark-theme .card,
+body.dark-theme .calendar-section,
+body.dark-theme .map-section,
+body.dark-theme .recent-section {
+    background-color: #1a1a2e;
+    border-color: #0f3460;
+}
+
+body.dark-theme .flight-card {
+    background-color: #16213e;
+    border-color: #0f3460;
+}
+
+body.dark-theme .flight-card-header {
+    background-color: #0f3460;
+}
+
+body.dark-theme .flight-card-route {
+    background-color: #0f3460;
+    color: #eee;
+}
+
+body.dark-theme .flight-card-details {
+    color: #ccc;
+}
+
+body.dark-theme .dropdown-content {
+    background-color: #16213e;
+    border-color: #0f3460;
+}
+
+body.dark-theme .dropdown-user-info {
+    background-color: #0f3460;
+}
+
+body.dark-theme .lang-dropdown-btn,
+body.dark-theme .theme-btn {
+    border-color: #0f3460;
+    color: #eee;
+}
+
+body.dark-theme .lang-dropdown-btn.active,
+body.dark-theme .theme-btn.active {
+    background: #0f3460;
+    color: white;
+}
+/* Стили для маркеров аэропортов */
+.airport-marker {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    text-shadow: 0 0 2px white;
+    cursor: pointer;
+}
+
+/* Стиль для стрелки направления */
+.direction-arrow {
+    background: transparent;
+    border: none;
+    font-size: 16px;
+    text-shadow: 0 0 2px white;
+}
+
+/* Анимация при наведении на маршрут */
+.leaflet-interactive {
+    transition: all 0.3s ease;
+}
+
+.leaflet-interactive:hover {
+    stroke-width: 6 !important;
+    opacity: 1 !important;
+}
+.direction-arrow {
+    background: transparent;
+    border: none;
+    font-size: 14px;
+    filter: drop-shadow(0 0 2px rgba(0,0,0,0.3));
+}
+/* Плавное появление огонька */
+.route-runner {
+    transition: opacity 0.2s ease;
+    filter: drop-shadow(0 0 3px #FF6600);
+}
+
+/* Эффект при наведении на линию */
+.leaflet-interactive:hover {
+    cursor: pointer;
+}

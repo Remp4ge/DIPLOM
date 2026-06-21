@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Панель администратора{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">Управление группой</div>
+    <div style="padding: 20px;">
+        <h4>Создать группу</h4>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <input type="text" id="newGroupName" placeholder="Название группы" style="padding: 8px; flex: 1;">
+            <button id="createGroupBtn" class="small-btn">СОЗДАТЬ</button>
+        </div>
+        
+        <h4>Список групп</h4>
+        <ul id="groupList">
+            {% for group in groups %}
+            <li>
+                {{ group.name }} ({{ group.members.count }} участников)
+                <button class="small-btn delete-group-btn" data-id="{{ group.id }}" style="background: #dc3545; color: white;">Удалить</button>
+            </li>
+            {% empty %}
+            <li>Групп пока нет</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Панель администратора</div>
+    <div style="padding: 20px;">
+        <h3>Создать пользователя</h3>
+        <div style="display: flex; flex-direction: column; gap: 10px; max-width: 400px;">
+            <input type="text" id="newUsername" placeholder="Логин" style="padding: 8px;">
+            <input type="password" id="newPassword" placeholder="Пароль" style="padding: 8px;">
+            <input type="text" id="newFirstName" placeholder="Имя" style="padding: 8px;">
+            <input type="text" id="newLastName" placeholder="Фамилия" style="padding: 8px;">
+            <input type="text" id="newPatronymic" placeholder="Отчество" style="padding: 8px;">
+            <select id="newRole" style="padding: 8px;">
+                <option value="pilot">Пилот</option>
+                <option value="manager">Менеджер</option>
+            </select>
+            <select id="newGroup" style="padding: 8px;">
+                <option value="">Без группы</option>
+                {% for group in groups %}
+                <option value="{{ group.id }}">{{ group.name }}</option>
+                {% endfor %}
+            </select>
+            <button id="createUserBtn" class="small-btn">СОЗДАТЬ</button>
+        </div>
+        
+<h3>Список пользователей</h3>
+<table class="flights-table">
+    <thead>
+        <tr>
+            <th>Логин</th>
+            <th>ФИО</th>
+            <th>Роль</th>
+            <th>Группа</th>
+            <th>Действие</th>
+        </tr>
+    </thead>
+    <tbody id="usersList">
+        {% for u in users %}
+        <tr data-id="{{ u.id }}">
+            <td>{{ u.username }}</td>
+            <td>{{ u.last_name }} {{ u.first_name }} {{ u.profile.patronymic }}</td>
+            <td>{{ u.profile.role }}</td>
+            <td>
+                {% if u.profile.group %}
+                    {{ u.profile.group.name }}
+                {% else %}
+                    <span style="color: #999;">—</span>
+                {% endif %}
+            </td>
+            <td><button class="delete-user-btn small-btn" style="background:#dc3545;color:white;">Удалить</button></td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+    </div>
+</div>
+
+<script>
+function getCookie(name) {
+    let value = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                value = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return value;
+}
+
+document.getElementById('createUserBtn')?.addEventListener('click', function() {
+    fetch('/flights/api/create-user/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+        body: JSON.stringify({
+            username: document.getElementById('newUsername').value,
+            password: document.getElementById('newPassword').value,
+            first_name: document.getElementById('newFirstName').value,
+            last_name: document.getElementById('newLastName').value,
+            patronymic: document.getElementById('newPatronymic').value,
+            role: document.getElementById('newRole').value,
+            group_id: document.getElementById('newGroup').value || null
+        })
+    }).then(r => r.json()).then(data => {
+        if (data.success) location.reload();
+        else alert('Ошибка: ' + data.error);
+    });
+});
+
+document.querySelectorAll('.delete-user-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const userId = this.closest('tr').dataset.id;
+        if (!confirm('Удалить пользователя?')) return;
+        fetch(`/flights/api/delete-user/${userId}/`, {method: 'DELETE', headers: {'X-CSRFToken': getCookie('csrftoken')}})
+            .then(() => location.reload());
+    });
+});
+
+document.getElementById('createGroupBtn')?.addEventListener('click', function() {
+    const name = document.getElementById('newGroupName').value.trim();
+    if (!name) {
+        alert('Введите название группы');
+        return;
+    }
+    
+    fetch('/flights/api/create-group/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({name: name})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            alert('Группа создана!');
+            location.reload();
+        } else {
+            alert('Ошибка: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Ошибка при создании группы');
+    });
+});
+
+document.querySelectorAll('.delete-group-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const groupId = this.dataset.id;
+        if (!confirm('Удалить группу?')) return;
+        
+        fetch(`/flights/api/delete-group/${groupId}/`, {
+            method: 'DELETE',
+            headers: {'X-CSRFToken': getCookie('csrftoken')}
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) location.reload();
+            else alert('Ошибка: ' + data.error);
+        });
+    });
+});
+</script>
+{% endblock %}

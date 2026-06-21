@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Панель менеджера{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">Панель менеджера</div>
+    <div style="padding: 20px;">
+        <h3>Выберите пилота:</h3>
+        <select id="pilotSelect" style="padding: 8px; width: 300px;">
+            <option value="">-- выберите пилота --</option>
+            {% for pilot in pilots %}
+            <option value="{{ pilot.id }}">{{ pilot.first_name }} {{ pilot.last_name }} ({{ pilot.username }})</option>
+            {% endfor %}
+        </select>
+        <button id="goToAddBtn" class="small-btn">ДОБАВИТЬ РЕЙС</button>
+    </div>
+</div>
+
+<script>
+document.getElementById('goToAddBtn')?.addEventListener('click', function() {
+    const pilotId = document.getElementById('pilotSelect').value;
+    if (pilotId) window.location.href = `/flights/manager/add-flight/${pilotId}/`;
+    else alert('Выберите пилота');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Добавление рейса - Pilot Logbook{% endblock %}
+
+{% block content %}
+<h2>Добавление рейса для пилота: {{ pilot.first_name }} {{ pilot.last_name }} ({{ pilot.username }})</h2>
+
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-header">БАЗА РЕАЛЬНЫХ РЕЙСОВ (РФ)</div>
+
+    <div style="padding: 15px;">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <select id="filterAirline" style="padding: 8px;">
+                <option value="">Авиакомпания</option>
+            </select>
+            <select id="filterAircraft" style="padding: 8px;">
+                <option value="">Тип ВС</option>
+            </select>
+            <select id="filterOrigin" style="padding: 8px;">
+                <option value="">Аэропорт вылета</option>
+            </select>
+            <select id="filterDestination" style="padding: 8px;">
+                <option value="">Аэропорт прибытия</option>
+            </select>
+            <button id="applyFiltersBtn" class="small-btn">ПРИМЕНИТЬ</button>
+        </div>
+        
+        <div style="display: flex; gap: 10px; align-items: center; border-top: 1px solid #ddd; padding-top: 10px;">
+            <span>Дата вылета:</span>
+            <input type="date" id="filterDateFrom" style="padding: 6px;">
+            <span>—</span>
+            <input type="date" id="filterDateTo" style="padding: 6px;">
+            <button id="applyDateFilterBtn" class="small-btn">ПОКАЗАТЬ</button>
+            <button id="resetDatesBtn" class="small-btn">СБРОСИТЬ</button>
+        </div>
+    </div>
+
+    <div id="flightsGrid" class="flights-grid">
+        <div style="padding: 20px; text-align: center; grid-column: 1/-1;">Загрузка рейсов...</div>
+    </div>
+</div>
+
+<div id="confirmModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">ПОДТВЕРЖДЕНИЕ</div>
+        <div class="modal-body" id="modalMessage">
+            Добавить рейс?
+        </div>
+        <div class="modal-buttons">
+            <button id="modalConfirmBtn" class="modal-btn modal-btn-confirm">ДА</button>
+            <button id="modalCancelBtn" class="modal-btn modal-btn-cancel">НЕТ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+let allAirlines = [];
+let allAircraftTypes = [];
+let allOrigins = [];
+let allDestinations = [];
+let pendingFlight = null;
+const pilotId = {{ pilot.id }};
+
+function loadRealFlights() {
+    fetch('/flights/api/real-flights/')
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                allAirlines = [...new Set(data.filters.airlines)];
+                allAircraftTypes = [...new Set(data.filters.aircraft_types)];
+                allOrigins = [...new Set(data.filters.origins)];
+                allDestinations = [...new Set(data.filters.destinations)];
+                updateFilterOptions();
+                displayFlights(data.flights);
+            }
+        });
+}
+
+function updateFilterOptions() {
+    const airlineSelect = document.getElementById('filterAirline');
+    airlineSelect.innerHTML = '<option value="">Авиакомпания</option>';
+    allAirlines.forEach(airline => {
+        airlineSelect.innerHTML += `<option value="${airline}">${airline}</option>`;
+    });
+    
+    const aircraftSelect = document.getElementById('filterAircraft');
+    aircraftSelect.innerHTML = '<option value="">Тип ВС</option>';
+    allAircraftTypes.forEach(ac => {
+        aircraftSelect.innerHTML += `<option value="${ac}">${ac}</option>`;
+    });
+    
+    const originSelect = document.getElementById('filterOrigin');
+    originSelect.innerHTML = '<option value="">Аэропорт вылета</option>';
+    allOrigins.forEach(origin => {
+        originSelect.innerHTML += `<option value="${origin}">${origin}</option>`;
+    });
+    
+    const destinationSelect = document.getElementById('filterDestination');
+    destinationSelect.innerHTML = '<option value="">Аэропорт прибытия</option>';
+    allDestinations.forEach(dest => {
+        destinationSelect.innerHTML += `<option value="${dest}">${dest}</option>`;
+    });
+}
+
+function displayFlights(flights) {
+    const container = document.getElementById('flightsGrid');
+    if (!flights || flights.length === 0) {
+        container.innerHTML = '<div style="padding: 20px; text-align: center; grid-column: 1/-1;">Нет рейсов в базе</div>';
+        return;
+    }
+    
+    const airportNames = {
+        'UUEE': 'Шереметьево (Москва)',
+        'ULLI': 'Пулково (СПб)',
+        'URSS': 'Адлер (Сочи)',
+        'UNNT': 'Толмачёво (Новосибирск)',
+        'USBB': 'Кольцово (Екатеринбург)',
+        'UUWW': 'Внуково (Москва)',
+        'UUDD': 'Домодедово (Москва)',
+        'UWGG': 'Стригино (Нижний Новгород)',
+        'UWKD': 'Казань',
+        'URRR': 'Платов (Ростов-на-Дону)',
+        'UWKE': 'Бегишево (Нижнекамск)'
+    };
+    
+    let html = '';
+    flights.forEach(flight => {
+        const originName = airportNames[flight.origin] || flight.origin_name || flight.origin;
+        const destName = airportNames[flight.destination] || flight.dest_name || flight.destination;
+        
+        html += `
+            <div class="flight-card" data-id="${flight.id}" data-callsign="${flight.callsign}" data-date="${flight.flight_date}" data-tail="${flight.tail_number}" data-airline="${flight.airline}" data-origin="${flight.origin}" data-dest="${flight.destination}">
+                <div class="flight-card-header">
+                    <span>${flight.callsign}</span>
+                    <span>${flight.tail_number}</span>
+                </div>
+                <div class="flight-card-body">
+                    <div class="flight-card-route">
+                        ${flight.origin}<br>
+                        <span class="flight-card-airport">${originName}</span>
+                        ↓<br>
+                        ${flight.destination}<br>
+                        <span class="flight-card-airport">${destName}</span>
+                    </div>
+                    <div class="flight-card-details">
+                        <div><span class="label">Компания:</span> <span class="value">${flight.airline}</span></div>
+                        <div><span class="label">Тип ВС:</span> <span class="value">${flight.aircraft_type}</span></div>
+                        <div><span class="label">Расстояние:</span> <span class="value">${flight.distance} км</span></div>
+                        <div><span class="label">Дата:</span> <span class="value">${flight.flight_date}</span></div>
+                        <div><span class="label">Время:</span> <span class="value">${flight.dep_time} → ${flight.arr_time}</span></div>
+                    </div>
+                </div>
+                <div class="flight-card-footer">
+                    <span>${flight.flight_time} минут</span>
+                    <span>Нажмите, чтобы добавить</span>
+                </div>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+    
+    document.querySelectorAll('.flight-card').forEach(card => {
+        card.addEventListener('click', function() {
+            pendingFlight = {
+                flightId: this.dataset.id,
+                callsign: this.dataset.callsign,
+                flightDate: this.dataset.date,
+                tailNumber: this.dataset.tail,
+                airline: this.dataset.airline,
+                origin: this.dataset.origin,
+                dest: this.dataset.dest
+            };
+            
+            const originNameFull = airportNames[pendingFlight.origin] || pendingFlight.origin;
+            const destNameFull = airportNames[pendingFlight.dest] || pendingFlight.dest;
+            
+            document.getElementById('modalMessage').innerHTML = `
+                <strong>${pendingFlight.callsign}</strong><br>
+                Борт: ${pendingFlight.tailNumber}<br>
+                Компания: ${pendingFlight.airline}<br>
+                Аэропорт вылета: ${pendingFlight.origin} (${originNameFull})<br>
+                Аэропорт прибытия: ${pendingFlight.dest} (${destNameFull})<br>
+                Дата: ${pendingFlight.flightDate}<br><br>
+                Добавить этот рейс пилоту?
+            `;
+            document.getElementById('confirmModal').style.display = 'flex';
+        });
+    });
+}
+
+document.getElementById('modalConfirmBtn')?.addEventListener('click', function() {
+    if (pendingFlight) {
+        fetch('/flights/api/manager-add-flight/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                flight_id: pendingFlight.flightId,
+                flight_date: pendingFlight.flightDate,
+                pilot_id: pilotId
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('confirmModal').style.display = 'none';
+            if (data.success) {
+                alert(data.message);
+                window.location.href = '/flights/manager-panel/';
+            } else {
+                alert('Ошибка: ' + data.error);
+            }
+        });
+    }
+});
+
+document.getElementById('modalCancelBtn')?.addEventListener('click', function() {
+    document.getElementById('confirmModal').style.display = 'none';
+    pendingFlight = null;
+});
+
+window.addEventListener('click', function(event) {
+    const modal = document.getElementById('confirmModal');
+    if (event.target === modal) {
+        modal.style.display = 'none';
+        pendingFlight = null;
+    }
+});
+
+document.getElementById('applyFiltersBtn')?.addEventListener('click', function() {
+    const airline = document.getElementById('filterAirline').value;
+    const aircraft = document.getElementById('filterAircraft').value;
+    const origin = document.getElementById('filterOrigin').value;
+    const destination = document.getElementById('filterDestination').value;
+    
+    let url = '/flights/api/real-flights/';
+    let params = [];
+    if (airline) params.push(`airline=${encodeURIComponent(airline)}`);
+    if (aircraft) params.push(`aircraft=${encodeURIComponent(aircraft)}`);
+    if (origin) params.push(`origin=${encodeURIComponent(origin)}`);
+    if (destination) params.push(`destination=${encodeURIComponent(destination)}`);
+    if (params.length) url += '?' + params.join('&');
+    
+    fetch(url).then(r => r.json()).then(data => { if (data.success) displayFlights(data.flights); });
+});
+
+document.getElementById('applyDateFilterBtn')?.addEventListener('click', function() {
+    const dateFrom = document.getElementById('filterDateFrom').value;
+    const dateTo = document.getElementById('filterDateTo').value;
+    let url = '/flights/api/real-flights/?';
+    if (dateFrom) url += `date_from=${dateFrom}&`;
+    if (dateTo) url += `date_to=${dateTo}`;
+    fetch(url).then(r => r.json()).then(data => { if (data.success) displayFlights(data.flights); });
+});
+
+document.getElementById('resetDatesBtn')?.addEventListener('click', function() {
+    document.getElementById('filterDateFrom').value = '';
+    document.getElementById('filterDateTo').value = '';
+    loadRealFlights();
+});
+
+loadRealFlights();
+</script>
+{% endblock %}
